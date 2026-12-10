@@ -99,7 +99,6 @@ export async function registerOptions (req: Request, res: Response) {
   res.json({ options, regToken })
 }
 
-// vuln-code-snippet start passkeyCredentialOverwriteChallenge
 /**
  * Verify a passkey registration and persist the new credential.
  */
@@ -137,20 +136,19 @@ export async function registerVerify (req: Request, res: Response) {
   const publicKey = isoBase64URL.fromBuffer(credential.publicKey)
   const transports = (attestation.response?.transports ?? []).join(',')
 
-  const existing = await PasskeyModel.findOne({ where: { credentialID } }) // vuln-code-snippet neutral-line passkeyCredentialOverwriteChallenge
-  if (existing) { // vuln-code-snippet neutral-line passkeyCredentialOverwriteChallenge
-    existing.publicKey = publicKey // vuln-code-snippet vuln-line passkeyCredentialOverwriteChallenge
-    existing.counter = credential.counter // vuln-code-snippet neutral-line passkeyCredentialOverwriteChallenge
-    existing.transports = transports // vuln-code-snippet neutral-line passkeyCredentialOverwriteChallenge
-    existing.aaguid = aaguid // vuln-code-snippet neutral-line passkeyCredentialOverwriteChallenge
-    await existing.save() // vuln-code-snippet neutral-line passkeyCredentialOverwriteChallenge
+  const existing = await PasskeyModel.findOne({ where: { credentialID } })
+  if (existing) {
+    existing.publicKey = publicKey
+    existing.counter = credential.counter
+    existing.transports = transports
+    existing.aaguid = aaguid
+    await existing.save()
   } else {
     await PasskeyModel.create({ UserId: user.id, credentialID, publicKey, counter: credential.counter, transports, aaguid })
   }
 
   res.json({ verified: true })
 }
-// vuln-code-snippet end passkeyCredentialOverwriteChallenge
 
 /**
  * Start a passkey sign-in, either usernameless (discoverable credentials) or username-first.
@@ -173,7 +171,6 @@ export async function loginOptions (req: Request, res: Response) {
   res.json({ options, authToken })
 }
 
-// vuln-code-snippet start passkeySignatureChallenge
 /**
  * Verify a passkey assertion and sign the user in.
  */
@@ -213,15 +210,14 @@ export async function loginVerify (req: Request, res: Response) {
     return
   }
 
-  challengeUtils.solveIf(challenges.passkeySignatureChallenge, () => { return user.id === users.passkeyUser.id && !verification.verified }) // vuln-code-snippet hide-line
-  await solvePasskeyHijack(user, passkey, verification.verified) // vuln-code-snippet hide-line
-  if (verification.verified) { // vuln-code-snippet neutral-line passkeySignatureChallenge
-    passkey.counter = verification.authenticationInfo.newCounter // vuln-code-snippet neutral-line passkeySignatureChallenge
-    await passkey.save() // vuln-code-snippet neutral-line passkeySignatureChallenge
-  } // vuln-code-snippet neutral-line passkeySignatureChallenge
-  await issuePasskeySession(user, res) // vuln-code-snippet vuln-line passkeySignatureChallenge
+  challengeUtils.solveIf(challenges.passkeySignatureChallenge, () => { return user.id === users.passkeyUser.id && !verification.verified })
+  await solvePasskeyHijack(user, passkey, verification.verified)
+  if (verification.verified) {
+    passkey.counter = verification.authenticationInfo.newCounter
+    await passkey.save()
+  }
+  await issuePasskeySession(user, res)
 }
-// vuln-code-snippet end passkeySignatureChallenge
 
 let seededPasskeys: Promise<StaticUserPasskey[]> | undefined
 
