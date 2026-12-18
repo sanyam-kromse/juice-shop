@@ -49,8 +49,12 @@ function signCeremonyToken (payload: Record<string, unknown>) {
 function verifyCeremonyToken (token: unknown, type: string): Record<string, any> | undefined {
   if (typeof token !== 'string' || jws.decode(token)?.header?.alg !== 'HS256') return undefined
   let payload: Record<string, any> | undefined
-  // jsonwebtoken@0.4.0 invokes the callback synchronously
-  jwt.verify(token, ceremonySecret, (err: unknown, decoded: any) => { if (!err) payload = decoded })
+  try {
+    const decoded = jwt.verify(token, ceremonySecret, { algorithms: ['HS256'] })
+    if (typeof decoded !== 'string') payload = decoded
+  } catch {
+    payload = undefined
+  }
   return payload?.type === type ? payload : undefined
 }
 
